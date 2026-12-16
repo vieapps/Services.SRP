@@ -193,7 +193,7 @@ namespace net.vieapps.Services.SRP
 						redirectURL = map.RedirectToHTTPS ? redirectURL.Replace("http://", "https://") : redirectURL;
 						redirectURL = map.RedirectToNoneWWW ? redirectURL.Replace("://www.", "://") : redirectURL;
 						if (Global.IsDebugLogEnabled || context.ContainsKey("x-logs"))
-							await context.WriteLogsAsync("Http.Redirects", $"Redirect to other location ({requestURI} => {redirectURL})").ConfigureAwait(false);
+							context.WriteServiceLog("Http.Redirects", $"Redirect to other location ({requestURI} => {redirectURL})");
 						context.Redirect(redirectURL, map.RedirectPermanently);
 					}
 					else
@@ -221,7 +221,7 @@ namespace net.vieapps.Services.SRP
 				url = redirectToHttps ? url.Replace("http://", "https://") : url;
 				url = redirectToNoneWWW ? url.Replace("://www.", "://") : url;
 				if (Global.IsDebugLogEnabled)
-					await context.WriteLogsAsync("Http.Forwards", $"Redirect to HTTPS/None WWW ({requestUri} => {url})");
+					context.WriteServiceLog("Http.Forwards", $"Redirect to HTTPS/None WWW ({requestUri} => {url})");
 				context.Redirect(url, true);
 				return;
 			}
@@ -241,7 +241,7 @@ namespace net.vieapps.Services.SRP
 			{
 				var userAgent = context.GetUserAgent();
 				var referer = context.GetReferUrl();
-				await context.WriteLogsAsync("Http.Forwards", $"Forwarding request is starting [{method}: {requestUri} => {uri}] {context.Request.Protocol}\r\n- IP: {context.Connection.RemoteIpAddress}{(string.IsNullOrWhiteSpace(userAgent) ? "" : $"\r\n- Agent: {userAgent}")}{(string.IsNullOrWhiteSpace(referer) ? "" : $"\r\n- Referer: {referer}")}" + (Global.IsDebugLogEnabled ? $"\r\n- Headers:\r\n\t{headers.ToString("\r\n\t", kvp => $"{kvp.Key}: {kvp.Value}")}" : "")).ConfigureAwait(false);
+				context.WriteServiceLog("Http.Forwards", $"Forwarding request is starting [{method}: {requestUri} => {uri}] {context.Request.Protocol}\r\n- IP: {context.Connection.RemoteIpAddress}{(string.IsNullOrWhiteSpace(userAgent) ? "" : $"\r\n- Agent: {userAgent}")}{(string.IsNullOrWhiteSpace(referer) ? "" : $"\r\n- Referer: {referer}")}" + (Global.IsDebugLogEnabled ? $"\r\n- Headers:\r\n\t{headers.ToString("\r\n\t", kvp => $"{kvp.Key}: {kvp.Value}")}" : ""));
 			}
 
 			var statusCode = HttpStatusCode.OK;
@@ -275,7 +275,7 @@ namespace net.vieapps.Services.SRP
 			finally
 			{
 				if (Global.IsDebugLogEnabled)
-					await context.WriteLogsAsync("Http.Forwards", $"Forwarding request is completed\r\n- Status: {statusCode}\r\n- Headers:\r\n\t{headers.ToString("\r\n\t", kvp => $"{kvp.Key}: {kvp.Value}")}").ConfigureAwait(false);
+					context.WriteServiceLog("Http.Forwards", $"Forwarding request is completed\r\n- Status: {statusCode}\r\n- Headers:\r\n\t{headers.ToString("\r\n\t", kvp => $"{kvp.Key}: {kvp.Value}")}");
 			}
 
 			if (Global.IsVisitLogEnabled)
@@ -312,7 +312,7 @@ namespace net.vieapps.Services.SRP
 					}
 					catch (Exception ex)
 					{
-						await context.WriteLogsAsync("Http.Statics", $"Failure response [{requestUri}]", ex).ConfigureAwait(false);
+						context.WriteServiceLog("Http.Statics", $"Failure response [{requestUri}]", ex);
 						context.ShowError(ex.GetHttpStatusCode(), ex.Message, ex.GetType().GetTypeName(true), context.GetCorrelationID(), ex, writeLogs);
 					}
 			}
@@ -337,7 +337,7 @@ namespace net.vieapps.Services.SRP
 				url = redirectToHttps ? url.Replace("http://", "https://") : url;
 				url = redirectToNoneWWW ? url.Replace("://www.", "://") : url;
 				if (isDebugLogEnabled)
-					await context.WriteLogsAsync("Http.Redirects", $"Redirect to HTTPS/None WWW ({requestUri} => {url})");
+					context.WriteServiceLog("Http.Redirects", $"Redirect to HTTPS/None WWW ({requestUri} => {url})");
 				context.Redirect(url, true);
 				return;
 			}
@@ -370,7 +370,7 @@ namespace net.vieapps.Services.SRP
 				{
 					context.SetResponseHeaders((int)HttpStatusCode.NotModified, eTag, lastModifed, "public", context.GetCorrelationID());
 					if (isDebugLogEnabled)
-						await context.WriteLogsAsync("Http.Statics", $"Success response with status code 304 to reduce traffic ({filePath})").ConfigureAwait(false);
+						context.WriteServiceLog("Http.Statics", $"Success response with status code 304 to reduce traffic ({filePath})");
 					return;
 				}
 			}
@@ -388,7 +388,7 @@ namespace net.vieapps.Services.SRP
 			if (!fileInfo.Exists)
 			{
 				if (isDebugLogEnabled)
-					await context.WriteLogsAsync("Http.Statics", $"Requested file is not found [{requestUri}] => [{fileInfo.FullName}]").ConfigureAwait(false);
+					context.WriteServiceLog("Http.Statics", $"Requested file is not found [{requestUri}] => [{fileInfo.FullName}]");
 				throw new FileNotFoundException($"Not Found [{requestUri}]");
 			}
 
@@ -423,7 +423,7 @@ namespace net.vieapps.Services.SRP
 					catch (Exception ex)
 					{
 						requestInfo = null;
-						await context.WriteLogsAsync("Http.Statics", $"Error occurred while parsing parameters => {ex.Message}", ex).ConfigureAwait(false);
+						context.WriteServiceLog("Http.Statics", $"Error occurred while parsing parameters => {ex.Message}", ex);
 					}
 				}
 				else
@@ -437,7 +437,7 @@ namespace net.vieapps.Services.SRP
 						catch (Exception ex)
 						{
 							requestInfo = null;
-							await context.WriteLogsAsync("Http.Statics", $"Error occurred while parsing parameters => {ex.Message}", ex).ConfigureAwait(false);
+							context.WriteServiceLog("Http.Statics", $"Error occurred while parsing parameters => {ex.Message}", ex);
 						}
 				}
 
@@ -456,12 +456,12 @@ namespace net.vieapps.Services.SRP
 
 						map.Parameters.ForEach(parameter => parameters.Add(new(parameter.Name, string.IsNullOrWhiteSpace(parameter.Attribute) ? parameter.Default ?? "" : serviceObject.Get<string>(parameter.Attribute) ?? parameter.Default ?? "")));
 						if (Global.IsDebugLogEnabled)
-							await context.WriteLogsAsync("Http.Statics", $"Parameters of static HTML file:\r\n\t+ {parameters.Select(parameter => $"{parameter.Name}: {parameter.Attribute}").Join("\r\n\t+ ")}").ConfigureAwait(false);
+							context.WriteServiceLog("Http.Statics", $"Parameters of static HTML file:\r\n\t+ {parameters.Select(parameter => $"{parameter.Name}: {parameter.Attribute}").Join("\r\n\t+ ")}");
 					}
 					catch (Exception ex)
 					{
 						map.Parameters.ForEach(parameter => parameters.Add(new(parameter.Name, parameter.Default ?? "")));
-						await context.WriteLogsAsync("Http.Statics", $"Error occurred while processing parameters => {ex.Message}", ex).ConfigureAwait(false);
+						context.WriteServiceLog("Http.Statics", $"Error occurred while processing parameters => {ex.Message}", ex);
 					}
 				else
 					map.Parameters.ForEach(parameter => parameters.Add(new(parameter.Name, parameter.Default ?? "")));
@@ -478,7 +478,7 @@ namespace net.vieapps.Services.SRP
 				await context.SendFileAsync(fileInfo, headers, context.RequestAborted).ConfigureAwait(false);
 
 			if (isDebugLogEnabled)
-				await context.WriteLogsAsync("Http.Statics", $"Success response ({fileInfo.FullName})").ConfigureAwait(false);
+				context.WriteServiceLog("Http.Statics", $"Success response ({fileInfo.FullName})");
 		}
 		#endregion
 
@@ -494,13 +494,13 @@ namespace net.vieapps.Services.SRP
 					Global.PrimaryInterCommunicateMessageUpdater = Router.IncomingChannel.Subscribe<CommunicateMessage>(
 						"messages.services.srp",
 						message => Global.NodeID.IsEquals(message.ExcludedNodeID) ? Task.CompletedTask : Handler.ProcessInterCommunicateMessageAsync(message),
-						exception => Global.WriteLogsAsync(Global.Logger, "Http.Updates", $"Error occurred while fetching an inter-communicate message: {exception.Message}", exception)
+						exception => Global.WriteServiceLog(Global.Logger, "Http.Updates", $"Error occurred while fetching an inter-communicate message: {exception.Message}", exception)
 					);
 					Global.SecondaryInterCommunicateMessageUpdater?.Dispose();
 					Global.SecondaryInterCommunicateMessageUpdater = Router.IncomingChannel.Subscribe<CommunicateMessage>(
 						"messages.services.apigateway",
 						message => message.Type.IsEquals("Service#RequestInfo") ? Global.SendServiceInfoAsync() : Task.CompletedTask,
-						exception => Global.WriteLogsAsync(Global.Logger, "Http.Updates", $"Error occurred while fetching an inter-communicate message of API Gateway: {exception.Message}", exception)
+						exception => Global.WriteServiceLog(Global.Logger, "Http.Updates", $"Error occurred while fetching an inter-communicate message of API Gateway: {exception.Message}", exception)
 					);
 				},
 				(sender, arguments) => Task.Run(async () => await Global.RegisterServiceAsync().ConfigureAwait(false)).ContinueWith(async _ =>
@@ -544,7 +544,7 @@ namespace net.vieapps.Services.SRP
 				{
 					Handler.RedirectMaps[map.Host] = map;
 					if (Global.IsDebugLogEnabled)
-						await Global.WriteLogsAsync(Global.Logger, "Http.Updates", $"Update redirect map successful => {map.ToJson()}", null).ConfigureAwait(false);
+						Global.WriteServiceLog(Global.Logger, "Http.Updates", $"Update redirect map successful => {map.ToJson()}");
 				}
 			}
 			else if ("Update#Forward".IsEquals(message.Type))
@@ -554,7 +554,7 @@ namespace net.vieapps.Services.SRP
 				{
 					Handler.ForwardMaps[map.Host] = map;
 					if (Global.IsDebugLogEnabled)
-						await Global.WriteLogsAsync(Global.Logger, "Http.Updates", $"Update forward map successful => {map.ToJson()}", null).ConfigureAwait(false);
+						Global.WriteServiceLog(Global.Logger, "Http.Updates", $"Update forward map successful => {map.ToJson()}");
 				}
 			}
 		}
