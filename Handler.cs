@@ -227,7 +227,7 @@ namespace net.vieapps.Services.SRP
 			}
 
 			if (Global.IsVisitLogEnabled)
-				await context.WriteVisitStartingLogAsync().ConfigureAwait(false);
+				context.WriteVisitStartingLog();
 
 			// prepare
 			var forwardingToken = !string.IsNullOrWhiteSpace(map.ForwardTokenName) && !context.Request.Query.ContainsKey(map.ForwardTokenName) ? $"{map.ForwardTokenName}={map.ForwardTokenValue.UrlEncode()}" : "";
@@ -279,7 +279,7 @@ namespace net.vieapps.Services.SRP
 			}
 
 			if (Global.IsVisitLogEnabled)
-				await context.WriteVisitFinishingLogAsync().ConfigureAwait(false);
+				context.WriteVisitFinishingLog();
 		}
 		#endregion
 
@@ -292,7 +292,7 @@ namespace net.vieapps.Services.SRP
 			var writeLogs = Global.IsDebugLogEnabled || context.ContainsKey("x-logs");
 
 			if (Global.IsVisitLogEnabled)
-				await context.WriteVisitStartingLogAsync().ConfigureAwait(false);
+				context.WriteVisitStartingLog();
 
 			// only allow GET method
 			if (!context.Request.Method.IsEquals("GET"))
@@ -318,7 +318,7 @@ namespace net.vieapps.Services.SRP
 			}
 
 			if (Global.IsVisitLogEnabled)
-				await context.WriteVisitFinishingLogAsync().ConfigureAwait(false);
+				context.WriteVisitFinishingLog();
 		}
 
 		async Task ProcessFileRequestAsync(HttpContext context)
